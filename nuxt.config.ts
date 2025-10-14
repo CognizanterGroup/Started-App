@@ -12,6 +12,12 @@ export default defineNuxtConfig({
     plugins: [
       tailwindcss(),
     ],
+    // additional config
+    resolve: {
+      alias: {
+        '.prisma/client/index-browser': './node_modules/.prisma/client/index-browser.js',
+      },
+    },
   },
   modules: [
     '@nuxt/eslint',
@@ -22,5 +28,6 @@ export default defineNuxtConfig({
   ],
   prisma:{
     runMigration: false
-  }
+  },
+  
 })
