@@ -1,0 +1,143 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+  schemas   = ["public", "auth"]
+}
+
+//
+// Profile (linked to Supabase Auth users)
+//
+model Profile {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  supabaseId String   @unique @db.Uuid @map("supabase_id")
+  email      String   @unique
+  name       String?
+  role       role     @default(USER)
+  plan       plan     @default(FREE)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  diagrams Diagram[]
+  usage    Usage?
+
+  @@map("profiles")
+  @@schema("public")
+}
+
+//
+// Subscription / payment plans
+//
+enum plan {
+  FREE
+  BASIC
+  PRO
+
+  @@schema("public")
+}
+
+//
+// roles
+//
+enum role {
+  USER
+  ADMIN
+
+  @@schema("public")
+}
+
+//
+// Diagram model
+//
+model Diagram {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId   String        @db.Uuid @map("profile_id")
+  name        String
+  description String?
+  format      DiagramFormat @map("format")
+  data        Json
+  metadata    Json?
+  isActive    Boolean       @default(true) @map("is_active")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  profile  Profile          @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  versions DiagramVersion[]
+
+  @@map("diagrams")
+  @@schema("public")
+}
+
+//
+// Diagram formats
+//
+enum DiagramFormat {
+  MERMAID
+  PLANTUML
+  GRAPHVIZ
+  D2
+  BPMN
+  MARKMAP
+  MINDMAP
+  VEGA
+  VEGA_LITE
+  BYTEFIELD
+  DITAA
+  ERD
+  NOMNOML
+  PIKCHR
+  STRUCTURIZR
+  SVABOB
+  UMLET
+  WAVEDROM
+
+  @@schema("public")
+}
+
+//
+// Diagram versions
+//
+model DiagramVersion {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  diagramId         String   @db.Uuid @map("diagram_id")
+  versionNumber     Int      @map("version_number")
+  name              String
+  changeDescription String?  @map("change_description")
+  data              Json
+  metadata          Json?
+  isActive          Boolean  @default(false) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  // Relations
+  diagram Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  @@unique([diagramId, versionNumber])
+  @@map("diagram_versions")
+  @@schema("public")
+}
+
+//
+// Usage tracking
+//
+model Usage {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId       String   @unique @db.Uuid @map("profile_id")
+  diagramsCreated Int      @default(0) @map("diagrams_created")
+  lastReset       DateTime @default(now()) @map("last_reset")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("usage")
+  @@schema("public")
+}

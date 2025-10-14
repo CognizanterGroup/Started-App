@@ -3,6 +3,9 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
+   experimental: {
+    componentIslands: true,
+  },
   devtools: { enabled: true },
   css: ['~/assets/css/main.css'],
   vite: {
@@ -14,6 +17,10 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxt/fonts',
     '@nuxt/icon',
-    '@nuxt/image'
-  ]
+    '@nuxt/image',
+    "@prisma/nuxt"
+  ],
+  prisma:{
+    runMigration: false
+  }
 })
